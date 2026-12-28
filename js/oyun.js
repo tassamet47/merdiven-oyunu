@@ -1,4 +1,4 @@
-import { kur, adim, fiyat, ilkN, bot, boy, cift, celik, yedek, tutum, EN, SON, AY, CARPAN } from './kural.js?v=5'; import * as G from './sahne.js?v=5'; import { ses, uyan, sus, cal, vurus } from './ses.js?v=5';
+import { kur, adim, fiyat, ilkN, bot, boy, cift, celik, yedek, tutum, EN, SON, AY, CARPAN } from './kural.js?v=6'; import * as G from './sahne.js?v=6'; import { ses, uyan, sus, cal, vurus } from './ses.js?v=6';
 const el = i => document.getElementById(i), KEY = 'merdiven-oyunu:v1', ek = n => Math.round(n).toLocaleString('tr-TR');
 const on = (n, k = 2) => n.toFixed(k).replace('.', ','), UPS = [ // anahtar, ad, ne işe yarar, şu anki değer
   ['mer', 'Merdiven', 'Bölüme daha uzun merdivenle başlarsın', n => ilkN(n) + ' basamak'], ['boy', 'Uzun basamak', 'Her basamak seni daha yükseğe çıkarır', n => on(boy(n)) + ' metre'], ['cek', 'Mıknatıs', 'Kendi rengini yandan da çeker', n => n ? '+' + n * 7 + ' cm' : 'Yok'], ['cif', 'Çift basamak', 'Arada bir, topladığın basamak iki sayılır', n => n ? cift(n) + ' basamakta 1' : 'Yok'],
