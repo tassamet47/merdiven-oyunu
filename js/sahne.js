@@ -1,5 +1,5 @@
-import * as T from 'three'; import { Hat, PBR, Su, mat as genis } from './gorsel.js?v=6';
-import { AR, rast, testereX, CARPAN, AY, YOL } from './kural.js?v=6'; import { adamKur, cizgiMat } from './adam.js?v=6';
+import * as T from 'three'; import { Hat, PBR, Su, mat as genis } from './gorsel.js?v=7';
+import { AR, rast, testereX, CARPAN, AY, YOL } from './kural.js?v=7'; import { adamKur, cizgiMat } from './adam.js?v=7';
 const DR = ['#ff3355', '#35bf1d', '#b257ff', '#ff9d0a'], KO = ['#7d0f26', '#155c0a', '#54208a', '#8a4a00'], DA = ['Kırmızı', 'Yeşil', 'Mor', 'Turuncu'];
 export const RENK = i => DR[L.W.r[i]], RAD = i => DA[L.W.r[i]], SAPKA = ['Şapkasız', 'Bere', 'Hasır şapka', 'Baret', 'Atkı', 'Kulaklık', 'Astronot kaskı'];
 export const BOLGE = [ // m: kaç metreden sonra, yer: aşağıdaki zeminin derinliği; su, su çizgisi, ufuk, bina, bina çizgisi, gövde
