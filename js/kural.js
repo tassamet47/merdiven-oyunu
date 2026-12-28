@@ -1,38 +1,56 @@
 // Oyunun kuralları: bölüm üretimi ve koşu. Çizim yok, botla ölçülebilir.
-export const AR = .28, HIZ = 7, EN = 2.15, SON = 15, BOLUM = 30, CARPAN = [1, 2, 3, 4, 5, 6, 8, 10]; // AR: iki basamak arası (metre)
+export const AR = .28, HIZ = 7.8, EN = 2.15, SON = 15, BOLUM = 30, CARPAN = [1, 2, 3, 4, 5, 6, 8, 10], KIS = 5; // AR: iki basamak arası (metre), KIS: trambolini kaçırınca giden basamak
 export const rast = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const fiyat = n => Math.round(60 * 1.42 ** n / 5) * 5, ilkN = n => 1 + n, cekim = n => n * .07, kazanc = n => 1 + n * .15;
-const kari = r => { const a = [0, 1, 2]; for (let i = 2; i; i--) { const j = r() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+const kari = (r, n = 3) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i; i--) { const j = r() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+const yolY = (A, u) => A.y0 + (A.y1 - A.y0) * u + 4 * A.P * u * (1 - u);
+// Engeller: duvar (üstüne çıkılır), yari (yanından dolaşılır), ara (trambolin), tel (ipte kayılır)
 export function kur(no, up, kol = 0) {
-  const r = rast(no * 7919 + 13), W = { no, up, b: [], p: [], t: [], k: [], s: [], plat: [], olay: [], st: 'kos', n: ilkN(up.mer), c: r() * 3 | 0, x: 0, d: 0, y: 0, v: 0, q: 0, para: 0, sar: 0, zam: 0, yan: 0, kes: 0 };
-  let d = 16, y = 0, top = 0, a = -14, c0 = W.c, son = null; const f = Math.min(.44, .26 + no * .007) * .88 ** Math.min(5, kol), kisim = 2 + Math.min(3, no / 4 | 0) + (no > 1 ? 1 : 0), seri = (m, zig) => {
-    let K = kari(r); if (no === 1 && !top) K = [(c0 + 1) % 3, c0, (c0 + 2) % 3]; if (son && K.join() === son) K = [K[1], K[2], K[0]]; for (let i = 0; i < m; i++) { if (zig && i === (m >> 1)) { K = [K[1], K[2], K[0]]; d += 4; } for (let l = 0; l < 3; l++) W.b.push({ x: (l - 1) * 1.5, d, y, c: K[l] }); d += 1.15; } son = K.join(); top += m; };
-  const para = () => { const x = (r() * 3 | 0) - 1; for (let i = 0; i < 4; i++) W.p.push({ x: x * 1.5, d: d + i * .9, y }); d += 5.5; };
+  const r = rast(no * 7919 + 13), W = { no, up, r: kari(r, 4).slice(0, 3), b: [], p: [], t: [], k: [], s: [], plat: [], olay: [], st: 'kos', n: ilkN(up.mer), c: 0, x: 0, d: 0, y: 0, ky: 0, v: 0, q: 0, para: 0, zam: 0, yan: 0, kes: 0, sik: 0 };
+  let d = 15, y = 0, top = 0, a = -16, son = null, onc = ''; const f = Math.min(.44, .25 + no * .007) * .88 ** Math.min(5, kol), kisim = 2 + Math.min(4, (no + 1) / 3 | 0);
+  const seri = (m, zig) => { let K = kari(r); if (no === 1 && !top) K = [1, 0, 2]; if (son && K.join() === son) K = [K[1], K[2], K[0]]; for (let i = 0; i < m; i++) { if (zig && i === (m >> 1)) { K = [K[1], K[2], K[0]]; d += 4; } for (let l = 0; l < 3; l++) W.b.push({ x: (l - 1) * 1.5, d, y, c: K[l] }); d += 1.05; } son = K.join(); top += m; return K; };
+  const para = (x = ((r() * 3 | 0) - 1) * 1.5, n = 4) => { for (let i = 0; i < n; i++) W.p.push({ x, d: d + i * .95, y }); d += n * .95 + 1.5; };
+  const yari = K => { const s = K ? Math.sign(K.indexOf(0) - 1) || (r() < .5 ? -1 : 1) : r() < .5 ? -1 : 1, h = Math.max(2, Math.round(Math.min(9, 3 + no * .25 + r() * 2) * .9 ** kol)); W.s.push({ tip: 'yari', d, y, h, x0: s > 0 ? -.55 : -2.65, x1: s > 0 ? 2.65 : .55 }); d += 3.4; para(s * 1.5, 3); };
+  const HAVUZ = no === 1 ? ['ara', 'duvar'] : no === 2 ? ['ara', 'duvar', 'tel'] : null;
   for (let s = 0; s < kisim; s++) {
-    for (let g = 0; g < 2; g++) { seri(4 + (r() * 3 | 0), no > 2 && r() < .45); d += 4.6;
-      if (no > 1 && r() < Math.min(.8, .3 + no * .03)) { const cift = no > 9 && r() < .4; W.t.push({ d: d + 1, y, x: 0, g: cift ? .8 : 1.45, w: 1.1 + Math.min(.7, no * .025), f: r() * 6, o: cift ? -1.1 : 0 }); if (cift) W.t.push({ d: d + 1, y, x: 0, g: .8, w: 1.1, f: r() * 6, o: 1.1 }); d += 4.5; } else if (r() < .6) para(); }
-    if (no > 1 && (s % 2 === 1 || (s === 0 && no === 2)) && s < kisim) { const i = r() * 3 | 0; W.k.push({ d: d + 1, y, l: i, r: (i + 1 + (r() * 2 | 0)) % 3 }); d += 6; }
-    const h = Math.max(Math.round(Math.min(5, top * .5) * .9 ** kol), Math.round(top * f)), bos = no > 3 && s % 2 === (no % 2) && r() < .8; d += 1.5;
-    W.s.push({ tip: bos ? 'bosluk' : 'duvar', d, y, h }); W.plat.push({ a, b: d, y }); if (bos) d += Math.max(1.4, h * AR); else y += h * AR; a = d; d += 6;
+    for (let g = 0; g < 2; g++) {
+      const K = seri(4 + (r() * 3 | 0), no > 3 && r() < .4); if (no > 1 && r() < .42) { d += 1.6; yari(K); d += 1; continue; } d += 4.6;
+      if (no > 2 && r() < Math.min(.75, .3 + no * .03)) { const cift = no > 9 && r() < .4; W.t.push({ d: d + 1, y, g: cift ? .8 : 1.45, w: 1.1 + Math.min(.6, no * .02), f: r() * 6, o: cift ? -1.1 : 0 }); if (cift) W.t.push({ d: d + 1, y, g: .8, w: 1.1, f: r() * 6, o: 1.1 }); d += 4.5; } else if (r() < .75) para(); }
+    if (no > 3 && r() < .5) { const i = r() * 3 | 0; W.k.push({ d: d + 1, y, l: i, r: (i + 1 + (r() * 2 | 0)) % 3 }); d += 6; }
+    let tip = HAVUZ ? HAVUZ[s % HAVUZ.length] : ['duvar', 'ara', 'duvar', 'tel', 'ara'][r() * 5 | 0]; if (tip === onc && !HAVUZ) tip = tip === 'duvar' ? 'ara' : 'duvar'; if (tip !== 'duvar' && y < -4) tip = 'duvar'; onc = tip; d += 1.5;
+    if (tip === 'duvar') { const h = Math.max(Math.round(Math.min(5, top * .5) * .9 ** kol), Math.round(top * f)); W.s.push({ tip, d, y, h }); W.plat.push({ a, b: d, y }); y += h * AR; a = d; d += 6; }
+    else if (tip === 'ara') { d += 3.4; const L = 6 + r() * 2.4, y2 = y + (no === 1 ? .4 : -1.9 + r() * 3.4), tx = no === 1 ? 0 : ((r() * 3 | 0) - 1) * 1.4, S = { tip, d, y, L, y2, tx, td: d - 1.5, h: KIS + 1 }; W.s.push(S); const A = ziplayis(S); for (let i = 1; i < 6; i++) { const u = i / 6; W.p.push({ x: tx, d: A.d0 + (A.d1 - A.d0) * u, y: yolY(A, u) + .5 }); } W.plat.push({ a, b: d, y }); y = y2; d += L; a = d; d += 7.5; }
+    else { d += 2; const L = 14 + r() * 5, y2 = y - 2.4 - r() * 1.4; W.s.push({ tip, d, y, L, y2, h: 1 }); for (let i = 2; i < 8; i++) { const u = i / 8.5; W.p.push({ x: 0, d: d + L * u, y: y + (y2 - y) * u + .25 }); } W.plat.push({ a, b: d, y }); y = y2; d += L; a = d; d += 6; }
   }
-  seri(6, false); d += 2; const B = Math.ceil((top + 3) / 8); W.top = top; W.kule = { d: d + 3, y, B, h: B * 8 }; W.plat.push({ a, b: d + 3, y }); return W;
+  seri(6, false); d += 3; const B = Math.ceil((top + 3) / 8); W.top = top; W.kule = { d: d + 3, y, B, h: B * 8 }; W.plat.push({ a, b: d + 3, y }); return W;
 }
+const ziplayis = s => ({ d0: s.td, y0: s.y, d1: s.d + s.L + 2, y1: s.y2, P: 2.3 + Math.max(0, s.y2 - s.y) * .5, T: 1.35 });
+const uc = (W, A) => { W.A = A; W.q = 0; W.st = 'ucus'; };
 export const testereX = (t, z) => t.o + Math.sin(z * t.w + t.f) * t.g;
 // tx: gitmek istediğin yer (-EN..EN)
 export function adim(W, dt, tx) {
-  W.zam += dt; W.kes = Math.max(0, W.kes - dt); const o = W.olay; if (W.st === 'bitti' || W.st === 'kaldi') return;
+  W.zam += dt; const o = W.olay; if (W.st === 'bitti' || W.st === 'kaldi') return; const c = cekim(W.up.cek);
+  const yana = k => { const e = Math.max(-EN, Math.min(EN, tx)), dx = Math.max(-9 * dt, Math.min(9 * dt, (e - W.x) * Math.min(1, dt * 13))) * k; W.x += dx; W.yan += ((dt ? dx / dt : 0) - W.yan) * Math.min(1, dt * 9); };
+  if (W.st === 'kos' || W.st === 'ucus' || W.st === 'tel') for (const p of W.p) if (!p.al && Math.abs(p.d - W.d) < .6 && Math.abs(p.x - W.x) < .8 + c && Math.abs(p.y - W.y) < 1.6) { p.al = 1; W.para++; o.push(['para', p]); }
   if (W.st === 'kos') {
-    const e = Math.max(-EN, Math.min(EN, tx)), dx = Math.max(-9 * dt, Math.min(9 * dt, (e - W.x) * Math.min(1, dt * 13))); W.x += dx; W.yan += ((dt ? dx / dt : 0) - W.yan) * Math.min(1, dt * 9); W.v += (HIZ - W.v) * Math.min(1, dt * 3.5); W.d += W.v * dt; const c = cekim(W.up.cek);
+    yana(1); W.v += (HIZ - W.v) * Math.min(1, dt * 3.5); W.d += W.v * dt; W.ky = W.y;
+    if (W.yn) { const s = W.yn; if (W.d > s.d + 1.3) W.yn = 0; else W.x = s.x0 < -1 ? Math.max(W.x, s.x1 + .3) : Math.min(W.x, s.x0 - .3); }
     for (const b of W.b) { if (b.al || b.d > W.d + .6) continue; if (b.d < W.d - .7) { b.al = 2; continue; } const u = Math.abs(b.x - W.x), be = b.c === W.c; if (u < (be ? .72 + c : .5)) { b.al = 1; if (be) { W.n++; o.push(['al', b]); } else { const v = Math.min(W.n, 1); W.n -= v; o.push(['yanlis', b, v]); } } }
-    for (const p of W.p) if (!p.al && Math.abs(p.d - W.d) < .6 && Math.abs(p.x - W.x) < .75 + c) { p.al = 1; W.para++; o.push(['para', p]); }
-    for (const t of W.t) if (!t.al && Math.abs(t.d - W.d) < .45 && Math.abs(testereX(t, W.zam) - W.x) < .78) { t.al = 1; const v = Math.min(W.n, Math.max(2, Math.ceil(W.n * .2))); W.n -= v; W.kes = .5; W.v *= .45; o.push(['kes', t, v]); }
+    for (const t of W.t) if (!t.al && Math.abs(t.d - W.d) < .45 && Math.abs(testereX(t, W.zam) - W.x) < .78) { t.al = 1; const v = Math.min(W.n, Math.max(2, Math.ceil(W.n * .2))); W.n -= v; W.v *= .45; o.push(['kes', t, v]); }
     for (const k of W.k) if (!k.al && W.d >= k.d) { k.al = 1; const y = W.x < 0 ? k.l : k.r; if (y !== W.c) { W.c = y; o.push(['renk', y]); } }
-    const s = W.s.find(s => !s.al); if (s && W.d >= s.d - .5) { W.d = s.d - .5; W.v = 0; W.yan = 0; W.q = 0; s.al = 1; W.eng = s; W.ok = W.n >= s.h; W.st = s.tip === 'duvar' ? 'tirman' : 'kopru'; o.push([W.st, s]); }
+    const s = W.s.find(s => !s.al);
+    if (s?.tip === 'ara') { if (!s.kac && W.d >= s.td) { if (Math.abs(W.x - s.tx) < 1.12) { s.al = 1; W.tr = s; uc(W, ziplayis(s)); o.push(['zipla', s]); } else s.kac = 1; } else if (W.d >= s.d - .3) { s.al = 1; W.eng = s; if (W.n > KIS) { W.n -= KIS; uc(W, { d0: W.d, y0: W.y, d1: s.d + s.L + .9, y1: s.y2, P: 1 + Math.max(0, s.y2 - s.y) * .7, T: 1.05, kisa: 1 }); o.push(['kisa', s, KIS]); } else { W.st = 'dusus'; W.q = 0; W.d0 = W.d; W.y0 = W.y; o.push(['dusus', s]); } } }
+    else if (s && W.d >= s.d - .5) { s.al = 1; if (s.tip === 'yari' && (W.x < s.x0 - .22 || W.x > s.x1 + .22)) W.yn = s; else { W.d = s.d - .5; W.v = 0; W.yan = 0; W.q = 0; W.eng = s; W.ok = W.n >= s.h; W.x0 = W.x; W.st = s.tip === 'tel' ? 'tel' : 'tirman'; o.push([W.st, s]); } }
     if (W.d >= W.kule.d - .5) { W.d = W.kule.d - .5; W.st = 'kule'; W.v = 0; W.yan = 0; W.q = 0; W.hed = Math.min(W.n, W.kule.h) * AR; o.push(['kule']); }
-  } else if (W.st === 'tirman') { const s = W.eng, H = s.h * AR; W.q += dt; const hz = Math.max(3.4, H / 2.2), t = W.q - .3, u = W.ok ? H : Math.min(H, W.n * AR) * .8; if (t > 0) { const g = t * hz; if (W.ok) { if (g < H) W.y = s.y + g; else { const e = Math.min(1, (g - H) / 1.1); W.y = s.y + H; W.d = s.d - .5 + e * 1.1; if (e === 1) { W.st = 'kos'; W.v = 3; o.push(['ustte', s]); } } } else if (g < u) W.y = s.y + g; else { const a = t - u / hz - .35; W.y = s.y + Math.max(0, u - Math.max(0, a) * 4); if (a * 4 > u + .8) kaldi(W); } }
-  } else if (W.st === 'kopru') { const s = W.eng, L = Math.max(1.4, s.h * AR); W.q += dt; if (W.ok) { if (W.q > .5) { W.v = 5.5; W.d += W.v * dt; if (W.d > s.d + L + .6) { W.st = 'kos'; o.push(['ustte', s]); } } } else if (W.q > 1.7) kaldi(W);
-  } else if (W.st === 'kule') { W.q += dt; const t = W.q - .35; if (t > 0) { const g = t * Math.max(3.4, W.hed / 3.6); if (g < W.hed) W.y = W.kule.y + g; else { W.y = W.kule.y + W.hed; const tam = W.n >= W.kule.h, e = Math.min(1, (g - W.hed) / 1.3); if (tam) W.d = W.kule.d - .5 + e * 2; if (e === 1) { W.bant = Math.max(0, Math.min(7, Math.floor((W.n - (tam ? 1 : 0)) / W.kule.B))); W.zirve = tam; W.odul = Math.round((W.para + 8 + W.no * 2) * CARPAN[W.bant] * kazanc(W.up.kaz)); W.st = 'bitti'; o.push(['bitti']); } } } }
+  } else if (W.st === 'ucus') { const A = W.A; W.q += dt; const u = Math.min(1, W.q / A.T); yana(.55); W.d = A.d0 + (A.d1 - A.d0) * u; W.y = yolY(A, u); W.ky = A.y0 + (A.y1 - A.y0) * u; if (u === 1) { W.y = A.y1; W.v = HIZ * .9; W.st = 'kos'; o.push(['kon', W.A]); }
+  } else if (W.st === 'dusus') { W.q += dt; W.d = W.d0 + W.q * 3.4; W.y = W.y0 + 1.6 * W.q - 9 * W.q * W.q; if (W.q > 1.35) kaldi(W);
+  } else if (W.st === 'tel') { const s = W.eng; W.q += dt; const u = Math.max(0, W.q - .25) / (s.L / 9.5), k = Math.min(1, W.q / .4); W.x = W.x0 * (1 - k); if (u < 1) { W.d = s.d - .5 + (s.L + 1.2) * u; W.y = s.y + (s.y2 - s.y) * u + .35 * Math.min(1, u * 8, (1 - u) * 8); W.ky = s.y + (s.y2 - s.y) * u; } else { W.d = s.d + s.L + .7; W.y = W.ky = s.y2; W.v = HIZ; W.st = 'kos'; o.push(['kon', s]); }
+  } else if (W.st === 'tirman') { const s = W.eng, H = s.h * AR, yr = s.tip === 'yari'; W.q += dt; const hz = Math.max(4.4, H / 1.9), t = W.q - .3, u = W.ok ? H : Math.min(H, W.n * AR) * .8; if (t > 0) { const g = t * hz; if (W.ok) { if (g < H) W.y = s.y + g; else { const e = Math.min(1, (g - H) / 1.3); W.y = s.y + H; W.d = s.d - .5 + e * 1.2; if (e === 1) { o.push(['ustte', s]); W.v = 4.5; if (yr) uc(W, { d0: W.d, y0: W.y, d1: s.d + 2.9, y1: s.y, P: .25, T: .42 }); else W.st = 'kos'; } } } else if (g < u) W.y = s.y + g; else { const a = t - u / hz - .35; W.y = s.y + Math.max(0, u - Math.max(0, a) * 4); if (a * 4 > u + .8) kaldi(W); } } W.ky = yr ? s.y : W.y;
+  } else if (W.st === 'kule') { W.q += dt; const t = W.q - .35; if (t > 0) { const g = t * Math.max(4, W.hed / 3.6); if (g < W.hed) W.y = W.kule.y + g; else { W.y = W.kule.y + W.hed; const tam = W.n >= W.kule.h, e = Math.min(1, (g - W.hed) / 1.3); if (tam) W.d = W.kule.d - .5 + e * 2; if (e === 1) { W.bant = Math.max(0, Math.min(7, Math.floor((W.n - (tam ? 1 : 0)) / W.kule.B))); W.zirve = tam; W.odul = Math.round((W.para + 8 + W.no * 2) * CARPAN[W.bant] * kazanc(W.up.kaz)); W.st = 'bitti'; o.push(['bitti']); } } } W.ky = W.y; }
 }
-function kaldi(W) { W.st = 'kaldi'; W.odul = Math.round((W.para + 6) * kazanc(W.up.kaz)); W.eksik = W.eng.h - W.n; W.olay.push(['kaldi']); }
+function kaldi(W) { W.st = 'kaldi'; W.odul = Math.round((W.para + 6) * kazanc(W.up.kaz)); W.eksik = Math.max(1, W.eng.h - W.n); W.olay.push(['kaldi']); }
 // Bot: bec 0..1 arası beceri; testler ve denge ölçümü için
-export function bot(W, bec, R = Math.random) { const A = W.bo ??= { ne: -1, x: 0 }, l = W.b.find(b => !b.al && b.c === W.c && b.d > W.d + .2); if (!l || l.d - W.d > 9) { const p = W.p.find(p => !p.al && p.d > W.d); return p && p.d - W.d < 7 ? p.x : 0; } const an = l.d + '_' + l.x; if (A.x !== l.x || A.ne < l.d - 3) { A.hata = R() > bec ? (R() * 3 | 0) * 1.5 - 1.5 : null; } A.ne = l.d; A.x = l.x; let x = A.hata ?? l.x; const t = W.t.find(t => !t.al && t.d > W.d && t.d - W.d < 3); if (t && bec > .5) { const q = testereX(t, W.zam + (t.d - W.d) / HIZ); x = q > 0 ? -1.9 : 1.9; } return x; }
+export function bot(W, bec, R = Math.random) {
+  const s = W.s.find(s => !s.al); if (s && s.tip === 'ara' && s.d - W.d < 9 && s.d > W.d) { s.bo ??= R() > bec ? -s.tx || 2 : s.tx; return s.bo; } if (W.st === 'ucus' && W.tr) return W.x;
+  if (s && s.tip === 'yari' && s.d - W.d < 1.8 && W.n < s.h) { s.bo ??= R() > bec ? W.x : s.x0 < -1 ? 1.6 : -1.6; return s.bo; }
+  const A = W.bo ??= { ne: -1, x: 0 }, l = W.b.find(b => !b.al && b.c === W.c && b.d > W.d + .2); if (!l || l.d - W.d > 9) { const p = W.p.find(p => !p.al && p.d > W.d); return p && p.d - W.d < 7 ? p.x : W.x; } const an = l.d; if (A.x !== l.x || A.ne < l.d - 3) { A.hata = R() > bec ? (R() * 3 | 0) * 1.5 - 1.5 : null; } A.ne = an; A.x = l.x; let x = A.hata ?? l.x; const t = W.t.find(t => !t.al && t.d > W.d && t.d - W.d < 3); if (t && bec > .5) { const q = testereX(t, W.zam + (t.d - W.d) / HIZ); x = q > 0 ? -1.9 : 1.9; } return x; }
