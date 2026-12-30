@@ -1,6 +1,6 @@
 {
   "name": "Aya Merdiven: Merdiven Oyunu", "short_name": "Aya Merdiven",
-  "description": "Merdivenini uzat, adadan adaya daya, Ay'a tırman.",
+  "description": "Basamak topla, merdivenini uzat, Ay'a tırman.",
   "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
   "background_color": "#232a5c", "theme_color": "#8fe0fb", "lang": "tr",
   "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
