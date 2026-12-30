@@ -1,5 +1,5 @@
-import * as T from 'three'; import { Hat, PBR, Su, mat as genis } from './gorsel.js?v=8';
-import { AR, rast, testereX, CARPAN, AY, YOL } from './kural.js?v=8'; import { adamKur, cizgiMat } from './adam.js?v=8';
+import * as T from 'three'; import { Hat, PBR, Su, mat as genis, dizinle } from './gorsel.js?v=9';
+import { AR, rast, testereX, CARPAN, AY, YOL } from './kural.js?v=9'; import { adamKur, cizgiMat } from './adam.js?v=9';
 const DR = ['#ff3355', '#35bf1d', '#b257ff', '#ff9d0a'], KO = ['#7d0f26', '#155c0a', '#54208a', '#8a4a00'], DA = ['Kırmızı', 'Yeşil', 'Mor', 'Turuncu'];
 export const RENK = i => DR[L.W.r[i]], RAD = i => DA[L.W.r[i]], SAPKA = ['Şapkasız', 'Bere', 'Hasır şapka', 'Baret', 'Atkı', 'Kulaklık', 'Astronot kaskı'];
 export const BOLGE = [ // m: kaç metreden sonra, yer: aşağıdaki zeminin derinliği; su, su çizgisi, ufuk, bina, bina çizgisi, gövde
@@ -15,7 +15,7 @@ const yay = (K, e, h, pay, w, dt) => { const g = 'h' + e, v = 'v' + e, f = h - (
 const lam = (c, o) => genis({ color: c, ...o }), kutu = (w, h, d) => new T.BoxGeometry(w, h, d), kure = d => new T.IcosahedronGeometry(1, d);
 function birles(P) { // [geometri, renk, x, y, z, ry, ölçek]
   const p = [], n = [], c = []; for (const [g0, r, x = 0, y = 0, z = 0, ry = 0, s = 1] of P) { const g = g0.index ? g0.toNonIndexed() : g0.clone(); g.applyMatrix4(M4.compose(V.set(x, y, z), Q.setFromEuler(EU.set(0, ry, 0)), new T.Vector3(...(Array.isArray(s) ? s : [s, s, s])))); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); C.set(r); for (let i = 0; i < g.attributes.position.count; i++) c.push(C.r, C.g, C.b); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return dizinle(g); }
 // Gökdelenler: düz gövde, sade pencere çizgileri, çatıda küçük kutu, suda açık renk iz
 const BINA = [
   z => { const P = [[kutu(8, 26, 8), z.b, 0, 13], [kutu(8.6, .8, 8.6), z.b, 0, 26.2], [kutu(3, 1.6, 3), z.b, -1, 27.2]]; for (let i = 0; i < 9; i++) P.push([kutu(6.6, 1.1, 8.12), z.p, 0, 3 + i * 2.6], [kutu(8.12, 1.1, 6.6), z.p, 0, 3 + i * 2.6]); return P; },
