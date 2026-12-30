@@ -1,4 +1,4 @@
-const CACHE='merdiven-oyunu-v13';
+const CACHE='merdiven-oyunu-v14';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','js/ek.js?v=11','js/ilerleme.js?v=11','lib/three.module.min.js','js/gorsel.js?v=11','js/oyun.js?v=11','js/sahne.js?v=11','js/adam.js?v=11','js/kural.js?v=11','js/ses.js?v=11'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('merdiven-oyunu-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
