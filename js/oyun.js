@@ -1,5 +1,5 @@
-import { kur, adim, fiyat, ilkN, bot, boy, cift, celik, yedek, tutum, EN, SON, AY, CARPAN } from './kural.js?v=10'; import * as G from './sahne.js?v=10'; import { ses, uyan, sus, cal, vurus } from './ses.js?v=10';
-import * as I from './ilerleme.js?v=10'; import { tanit, modKur } from './ek.js?v=10';
+import { kur, adim, fiyat, ilkN, bot, boy, cift, celik, yedek, tutum, EN, SON, AY, CARPAN } from './kural.js?v=11'; import * as G from './sahne.js?v=11'; import { ses, uyan, sus, cal, vurus } from './ses.js?v=11';
+import * as I from './ilerleme.js?v=11'; import { tanit, modKur } from './ek.js?v=11';
 const el = i => document.getElementById(i), KEY = 'merdiven-oyunu:v1', ek = n => Math.round(n).toLocaleString('tr-TR');
 const on = (n, k = 2) => n.toFixed(k).replace('.', ','), UPS = [ // anahtar, ad, şu anki değer
   ['mer', 'Hazır basamak', n => ilkN(n) + ' basamakla başla'], ['cel', 'Çelik ray', n => n ? '%' + Math.round(n * 5) + ' daha az sallanır' : 'Merdiven daha az sallanır'], ['cek', 'Mıknatıs', n => n ? on(.62 + cekim(n)) + ' metreden çeker' : 'Basamakları uzaktan çeker'], ['cif', 'Çift basamak', n => n ? cift(n) + ' basamakta 1 hediye' : 'Arada bir hediye basamak'],
