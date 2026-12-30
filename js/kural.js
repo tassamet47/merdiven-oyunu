@@ -1,5 +1,6 @@
 // Oyunun kuralları: bölüm üretimi ve koşu. Çizim yok, botla ölçülebilir.
 export const AR = .28, HIZ = 7.8, EN = 2.15, SON = 15, AY = 1500, CARPAN = [1, 2, 3, 4, 5, 6, 8, 10], KIS = 5; // AR: iki basamak arası (metre), KIS: trambolini kaçırınca giden basamak
+export const SERI = 12, SEK = 2; // kendi renginden hiç kaçırmadan toplanan her 12 basamak 2 basamak hediye eder
 export const rast = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const fiyat = n => Math.round(60 * 1.42 ** n / 5) * 5, ilkN = n => 1 + n, cekim = n => n * .07, kazanc = n => 1 + n * .15;
 // Öbür geliştirmeler. boy: bir basamak kaç metre, cift: kaç basamakta bir fazladan gelir, celik: testerenin kestiği pay, yedek: duvarda kapatılan eksik, tutum: kaç basamakta bir harcanmaz
@@ -8,7 +9,7 @@ const kari = (r, n = 3) => { const a = Array.from({ length: n }, (_, i) => i); f
 const yolY = (A, u) => A.y0 + (A.y1 - A.y0) * u + 4 * A.P * u * (1 - u);
 // Engeller: duvar (üstüne çıkılır), yari (yanından dolaşılır), ara (trambolin), tel (ipte kayılır)
 export function kur(no, up, kol = 0, ay = 0) {
-  up = { mer: 0, cek: 0, kaz: 0, boy: 0, cif: 0, cel: 0, yed: 0, tut: 0, ...up }; const r = rast(no * 7919 + 13), W = { no, up, ay, m: 0, al: 0, hr: 0, r: kari(r, 4).slice(0, 3), b: [], p: [], t: [], k: [], s: [], plat: [], olay: [], st: 'kos', n: ilkN(up.mer), c: 0, x: 0, d: 0, y: 0, ky: 0, v: 0, q: 0, para: 0, zam: 0, yan: 0, kes: 0, sik: 0 };
+  up = { mer: 0, cek: 0, kaz: 0, boy: 0, cif: 0, cel: 0, yed: 0, tut: 0, ...up }; const r = rast(no * 7919 + 13), W = { no, up, ay, m: 0, al: 0, hr: 0, r: kari(r, 4).slice(0, 3), b: [], p: [], t: [], k: [], s: [], plat: [], olay: [], st: 'kos', n: ilkN(up.mer), c: 0, x: 0, d: 0, y: 0, ky: 0, v: 0, q: 0, para: 0, zam: 0, yan: 0, kes: 0, sik: 0, sr: 0 };
   // top: hatasız toplayanın, E: arada kaçıranın elindeki basamak. Duvarlar bundan harcatır, bu yüzden her kapıda doğru renk önemlidir
   let d = 15, y = 0, E = 1, top = 1, a = -16, onc = '', sonX = 0; const f = Math.min(.54, .4 + no * .008) * .84 ** Math.min(5, kol), kisim = 2 + Math.min(4, (no + 1) / 3 | 0);
   // Üç rengin miktarı eşit değil: Z çok, F az, O ikisinin arası
@@ -42,8 +43,8 @@ export function adim(W, dt, tx) {
   if (W.st === 'kos') {
     yana(1); W.v += (HIZ - W.v) * Math.min(1, dt * 3.5); W.d += W.v * dt; W.ky = W.y;
     if (W.yn) { const s = W.yn; if (W.d > s.d + 1.3) W.yn = 0; else W.x = s.x0 < -1 ? Math.max(W.x, s.x1 + .3) : Math.min(W.x, s.x0 - .3); }
-    for (const b of W.b) { if (b.al || b.d > W.d + .6) continue; if (b.d < W.d - .7) { b.al = 2; continue; } const u = Math.abs(b.x - W.x), be = b.c === W.c; if (u < (be ? .72 + c : .5)) { b.al = 1; if (be) { W.n++; o.push(['al', b]); const q = cift(up.cif); if (q && ++W.al % q === 0) { W.n++; o.push(['cift', b]); } } else { const v = Math.min(W.n, 1); W.n -= v; o.push(['yanlis', b, v]); } } }
-    for (const t of W.t) if (!t.al && Math.abs(t.d - W.d) < .45 && Math.abs(testereX(t, W.zam) - W.x) < .78) { t.al = 1; const v = Math.min(W.n, Math.max(up.cel > 4 ? 1 : 2, Math.ceil(W.n * celik(up.cel)))); W.n -= v; W.v *= .45; o.push(['kes', t, v]); }
+    for (const b of W.b) { if (b.al || b.d > W.d + .6) continue; if (b.d < W.d - .7) { b.al = 2; if (b.c === W.c) W.sr = 0; continue; } const u = Math.abs(b.x - W.x), be = b.c === W.c; if (u < (be ? .72 + c : .5)) { b.al = 1; if (be) { W.n++; o.push(['al', b]); if (++W.sr % SERI === 0) { W.n += SEK; o.push(['seri', W.sr]); } const q = cift(up.cif); if (q && ++W.al % q === 0) { W.n++; o.push(['cift', b]); } } else { W.sr = 0; const v = Math.min(W.n, 1); W.n -= v; o.push(['yanlis', b, v]); } } }
+    for (const t of W.t) if (!t.al && Math.abs(t.d - W.d) < .45 && Math.abs(testereX(t, W.zam) - W.x) < .78) { t.al = 1; W.sr = 0; const v = Math.min(W.n, Math.max(up.cel > 4 ? 1 : 2, Math.ceil(W.n * celik(up.cel)))); W.n -= v; W.v *= .45; o.push(['kes', t, v]); }
     for (const k of W.k) if (!k.al && W.d >= k.d) { k.al = 1; const y = k.L[kapiNo(k, W.x)]; if (y !== W.c) { W.c = y; o.push(['renk', y]); } }
     const s = W.s.find(s => !s.al);
     if (s?.tip === 'ara') { if (!s.kac && W.d >= s.td) { if (Math.abs(W.x - s.tx) < 1.12) { s.al = 1; W.tr = s; uc(W, ziplayis(s)); o.push(['zipla', s]); } else s.kac = 1; } else if (W.d >= s.d - .3) { s.al = 1; W.eng = s; if (W.n > KIS) { W.n -= KIS; uc(W, { d0: W.d, y0: W.y, d1: s.d + s.L + .9, y1: s.y2, P: 1 + Math.max(0, s.y2 - s.y) * .7, T: 1.05, kisa: 1 }); o.push(['kisa', s, KIS]); } else { W.st = 'dusus'; W.q = 0; W.d0 = W.d; W.y0 = W.y; o.push(['dusus', s]); } } }
