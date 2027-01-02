@@ -57,7 +57,10 @@ export function adim(W, dt, tx) {
   } else if (W.st === 'kule') { W.q += dt; const t = W.q - .35; if (t > 0) { const g = t * Math.max(4, W.hed / 3.6); harca(W, Math.min(W.n, W.kule.h, g / AR | 0)); if (g < W.hed) W.y = W.kule.y + g; else { W.y = W.kule.y + W.hed; const tam = W.n >= W.kule.h, e = Math.min(1, (g - W.hed) / 1.3); if (tam) W.d = W.kule.d - .5 + e * 2; if (e === 1) { W.bant = Math.max(0, Math.min(7, Math.floor((W.n - (tam ? 1 : 0)) / W.kule.B))); W.zirve = tam; W.odul = Math.round((W.para + 8 + W.no * 2) * CARPAN[W.bant] * kazanc(W.up.kaz)); W.st = 'bitti'; o.push(['bitti']); } } } W.ky = W.y; }
 }
 const harca = (W, k) => { if (k > W.hr) { W.m += (k - W.hr) * boy(W.up.boy); W.hr = k; W.olay.push(['eksil']); } }; // çıkılan her basamak merdivenden gider
-function kaldi(W) { W.st = 'kaldi'; W.odul = Math.round((W.para + 6) * kazanc(W.up.kaz)); W.eksik = Math.max(1, W.eng.h - W.n); W.olay.push(['kaldi']); }
+// Yarışta elenme yok: yetmeyen biraz bekler, tam yetecek basamakla çıkar ve tepeye boş elle varır
+export const BEKLE = 2;
+function kurtar(W) { const s = W.eng; W.kur = (W.kur || 0) + 1; if (W.st === 'dusus') Object.assign(W, { st: 'kos', d: s.d + s.L + 1.4, x: 0, y: s.y2, ky: s.y2, v: 0, q: 0, yan: 0 }); else Object.assign(W, { n: s.h, n0: s.h, hr: 0, ok: true, y: s.y, q: .3 - BEKLE }); W.olay.push(['kurtar', s]); }
+function kaldi(W) { if (W.co) return kurtar(W); W.st = 'kaldi'; W.odul = Math.round((W.para + 6) * kazanc(W.up.kaz)); W.eksik = Math.max(1, W.eng.h - W.n); W.olay.push(['kaldi']); }
 // Bot: bec 0..1 arası beceri; testler ve denge ölçümü için
 export function bot(W, bec, R = Math.random) {
   const s = W.s.find(s => !s.al); if (s && s.tip === 'ara' && s.d - W.d < 9 && s.d > W.d) { s.bo ??= R() > bec ? -s.tx || 2 : s.tx; return s.bo; } if (W.st === 'ucus' && W.tr) return W.x;
